@@ -1,0 +1,6 @@
+analysis,model,n,auroc,auprc
+cytotox_model_own_task,random_forest,838,0.8002335961289784,0.5557783388488484
+mmp_model_scored_against_true_cytotox_label,scaffold_random_forest (MMP),838,0.7468652233762982,0.41789316637823365
+cytotox_model_scored_against_true_mmp_label,random_forest (cytotox),838,0.782584247098044,0.4725231822049307
+mmp_auroc_within_cytotoxicity_negative_subset,scaffold_random_forest (MMP),655,0.7765853441763321,0.25561994023294105
+mmp_auroc_joint_population_overall,scaffold_random_forest (MMP),838,0.782511949230831,0.4440077279576695

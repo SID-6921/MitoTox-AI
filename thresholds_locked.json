@@ -1,0 +1,61 @@
+{
+  "lock_version": "phase1-v1",
+  "lock_date": "2026-12-24",
+  "description": "Hash-committed analysis thresholds for MitoTox AI Phase I. Any change to a value here after locking requires a new lock_version and a note in LOCKED_SPEC.md explaining why.",
+  "data_processing": {
+    "hitcall_active_threshold": 0.9,
+    "hitcall_missing_sentinel": -1,
+    "mixture_min_heavy_atoms": 3
+  },
+  "model": {
+    "architecture": "RandomForestClassifier",
+    "n_estimators": 500,
+    "max_depth": null,
+    "class_weight": "balanced",
+    "random_state": 42,
+    "feature_set": "ECFP4 2048-bit Morgan fingerprint + 9 RDKit descriptors",
+    "descriptor_columns": [
+      "mol_weight", "logp", "tpsa", "hbd", "hba",
+      "rotatable_bonds", "aromatic_rings", "heavy_atoms", "fraction_csp3"
+    ]
+  },
+  "split": {
+    "method": "Bemis-Murcko scaffold split",
+    "train_fraction": 0.70,
+    "val_fraction": 0.15,
+    "test_fraction": 0.15,
+    "random_state": 42
+  },
+  "aim1_go_no_go": {
+    "cytotoxicity_specificity_auroc_floor": 0.72,
+    "referral_must_beat_random_and_similarity_ad_at_matched_coverage": true,
+    "conformal_no_undercoverage_at_any_tested_alpha": true
+  },
+  "uncertainty_referral": {
+    "primary_signal": "threshold_distance",
+    "primary_signal_definition": "|predicted_proba - 0.5|",
+    "coverage_levels_reported": [0.80, 0.75, 0.70],
+    "referral_margin_cutoff_80pct_coverage": 0.082,
+    "referral_margin_cutoff_note": "Empirical cutoff on the locked scaffold-test set: a chemical is referred if |p-0.5| <= 0.082, retaining 80% coverage. Recomputed on the prospective panel once available, not assumed to transfer (see exchangeability note below).",
+    "conformal_method": "Mondrian class-conditional inductive conformal (LAC nonconformity)",
+    "conformal_calibration_pools_file": "models/conformal_calibration_pools.npz",
+    "conformal_calibration_pool_sizes": {"class_0": 878, "class_1": 212},
+    "conformal_operating_alpha": 0.20,
+    "conformal_alphas_tested": [0.05, 0.10, 0.15, 0.20, 0.25, 0.30],
+    "conformal_exchangeability_caveat": "Class-1 (active) nonconformity distribution differs between calibration (val) and test under scaffold shift (KS=0.148, p=0.0136). Observed coverage is conservative (over-covers), never under-covers, at every tested alpha on the locked test set, but should be re-estimated on prospective data rather than assumed to transfer."
+  },
+  "toxicophore_recovery": {
+    "method": "Tanimoto similarity to literature-curated reference set",
+    "similarity_threshold": 0.4,
+    "fingerprint": "ECFP4 2048-bit",
+    "reference_set_size": 14,
+    "negative_control_set_size": 14
+  },
+  "aim2_power": {
+    "auroc_lower_bound_requirement": 0.70,
+    "auroc_lower_bound_confidence": 0.95,
+    "referral_vs_predict_error_diff_target_points": 10,
+    "referral_vs_predict_power": 0.80,
+    "referral_vs_predict_alpha_one_sided": 0.05
+  }
+}

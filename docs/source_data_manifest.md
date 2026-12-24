@@ -68,3 +68,23 @@ genuinely Tox21-independent subset and used in `scripts/15_external_validation.p
   files above cover everything required.
 - A dedicated Seahorse/OXPHOS bulk dataset beyond `CCTE_Simmons_MITO_*` (which is
   already inside invitrodb): not located as a separate public bulk file.
+
+## invitrodb v3.3 (EPA ToxCast/Tox21, released 2021-01-08) — Block E attempt, closed negative
+
+Hosted on EPA's older FTP mirror (clowder was down for v4.3 at the time this was
+pulled): `https://gaftp.epa.gov/comptox/High_Throughput_Screening_Data/InVitroDB_V3.3/Summary_Files/INVITRODB_V3_3_SUMMARY.zip`
+(1.5 GB zip, downloaded to `data/raw/invitrodb_v3_3/`). Unlike v4.3, this release's
+summary export is organized per assay source (`EXPORT_LVL5&6_ASID<N>_<SOURCE>_200730.csv`,
+e.g. `ASID7_TOX21` for the Tox21 battery) rather than one combined mc5-6 file, and
+chemicals are keyed by `casn` (CAS number) / `chid`, not `DTXSID` — needs a CAS-based
+join via `mito_chemicals_clean.csv`'s `CASRN` column. The CSV needs
+`encoding="latin1"`, not UTF-8.
+
+Intent: compare the v3.3 vs. v4.3 MMP (aeid 1854) chemical populations to find
+chemicals newly screened after v3.3, for use as a genuine blinded prospective
+validation set. Result: v3.3's raw aeid=1854 pull is 10,495 rows; v4.3's is 10,500 —
+nearly identical. EPA has not re-screened new chemicals on this assay between 2020
+and the current release; v4.3 reprocesses the same screening batch rather than
+adding new chemical-assay pairs. **No genuine prospective population exists in
+invitrodb for this endpoint.** See `LOCKED_SPEC.md` for the full writeup. Script:
+`scripts/40_block_e_compare.py`.

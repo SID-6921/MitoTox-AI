@@ -1,0 +1,5 @@
+comparison,metric,point_estimate,CI95_low,CI95_high
+model_disagreement minus threshold_distance,AURC (lower is better; disagreement should be more negative),0.0005500212572703,-0.0009816753926701345,0.0015135567909897174
+model_disagreement minus threshold_distance,error_rate at 80% coverage,-0.001145475372279492,-0.002290950744558984,0.00572737686139746
+model_disagreement minus max_tanimoto_similarity,AURC (lower is better; disagreement should be more negative),-0.05345140482118199,-0.06772375903577037,-0.03854255531746649
+model_disagreement minus max_tanimoto_similarity,error_rate at 80% coverage,-0.04467353951890035,-0.06414662084765177,-0.026345933562428397

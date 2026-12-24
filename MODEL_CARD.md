@@ -1,0 +1,57 @@
+# Model Card: MitoTox AI — MMP Disruption Classifier (Phase I)
+
+Lock version: `phase1-v1` (2026-12-24). See `thresholds_locked.json` and `LOCKED_SPEC.md` for the exact frozen configuration this card describes.
+
+## Model details
+
+- Developed by Nexara Solutions LLC (NIH STTR Phase I), PI Narasaiah Kolliputi.
+- Random Forest classifier, 500 trees, `class_weight="balanced"`, `random_state=42`.
+- Input: ECFP4 2048-bit Morgan fingerprint + 9 RDKit descriptors (molecular weight, logP, TPSA, H-bond donors/acceptors, rotatable bonds, aromatic ring count, heavy atom count, fraction sp3 carbon).
+- Output: predicted probability of TOX21_MMP_ratio activity (hitcall >= 0.9), plus a margin-based referral flag and a Mondrian conformal prediction set.
+- Trained with scikit-learn 1.9.0. Model artifact: `models/scaffold_random_forest.joblib`, SHA-256 `a03d0b6ee472493d1cbfa7dc65ba99304b98f2dbda974550a0831ab8b9070c0c`.
+
+## Intended use
+
+Screening-stage liability prediction for mitochondrial membrane potential (MMP) disruption, to prioritize which chemicals in a candidate set warrant follow-up mitochondrial toxicity testing. **Single phenotype only** — this is not a composite mitochondrial-toxicity score and does not predict respiration, ROS, or ATP depletion endpoints.
+
+Not intended for: regulatory submission, standalone go/no-go decisions without human review, or chemicals the applicability-domain flags (acyclic, organometallic) without added scrutiny.
+
+## Training data
+
+7,268 chemicals from EPA ToxCast/Tox21 invitrodb (TOX21_MMP_ratio assay, aeid 1854), Bemis-Murcko scaffold-split: train 5,087 / val 1,090 / test 1,091, zero scaffold overlap between splits. Base active rate ~15.9% (hitcall >= 0.9).
+
+## Evaluation results (locked scaffold-test set, n=1,091)
+
+| Metric | Value |
+|---|---|
+| AUROC | 0.796 (independently recomputed: 0.7955) |
+| AUPRC | 0.451 |
+| AUROC, random split (for reference, not the deployed split) | 0.892 |
+| Assay self-consistency ceiling (independent-replicate AUROC) | 0.8667 |
+| MMP AUROC within cytotoxicity-negative subset | 0.777 (95% CI 0.727–0.823) |
+
+The scaffold-split number (0.796) is the one that matters for deployment: it measures generalization to chemically novel scaffolds, not to near-duplicates of training compounds. It sits at ~92% of the assay's own measurement ceiling (0.8667), leaving roughly 0.07 of genuine headroom.
+
+## Uncertainty and referral
+
+- Primary referral signal: margin from the 0.5 decision threshold (`|p - 0.5|`). At 80% coverage (referring the lowest-confidence 20%), this beats random referral and Tanimoto-similarity applicability-domain referral (bootstrap CIs exclude zero), and is statistically tied with ensemble-disagreement referral (rank-identical, Spearman rho=1.0000).
+- Conformal layer: Mondrian class-conditional inductive conformal prediction (LAC nonconformity), calibrated on the val fold. Zero under-coverage at every tested alpha (0.05–0.30), overall and per class — conservative, never anti-conservative, on the locked test set. At the operating level (alpha=0.20): mean prediction-set size 1.21, singleton fraction 78.8%.
+- Known caveat: class-1 (active) nonconformity scores differ significantly between the val calibration pool and the test set under scaffold shift (KS=0.148, p=0.0136). Coverage should be re-estimated on prospective data, not assumed to transfer.
+
+## Toxicophore recovery (mechanistic plausibility check)
+
+Predicted probability correlates with Tanimoto similarity to a 14-compound literature-curated reference set of known uncouplers/protonophores (Spearman rho=0.439, 95% CI 0.389–0.485, n=1,091). A lipophilicity/aromaticity-matched negative-control set of non-uncouplers gives rho=0.399 — roughly 90% of the association is shared with generic lipophilic aromatic character, with a small but statistically distinguishable uncoupler-specific component on top (paired bootstrap diff 0.040, 95% CI 0.005–0.075).
+
+SHAP analysis (TreeExplainer, full test set): top descriptor by mean |SHAP| is logP; top fingerprint bits are phenolic-oxygen environments (5-fold enriched among the top 13 bits vs. ranks 14–100, odds ratio 6.225, one-sided Fisher p=0.045 — reported as descriptive enrichment, not a significant result on its own). No bit encodes halogenation directly; the halogen-logP relationship most likely explains the signal rather than a halogen-specific feature.
+
+## Known limitations
+
+- **Acyclic chemicals**: 22.4% of the training population (1,626/7,268) has no Bemis-Murcko ring scaffold and was entirely absorbed into the training split by the scaffold-split algorithm — the test set contains zero acyclic compounds, so 0.796 is ring-containing-chemicals-only performance. An internal 5-fold CV restricted to acyclic training chemicals gives AUROC 0.850 (95% CI 0.793–0.901), a reassuring but *internal*, not held-out, estimate.
+- **Organometallics**: 1.85% of clean chemicals (149/8,058) contain both carbon and a metal atom. Fingerprint/descriptor representations handle these poorly; no dedicated handling exists.
+- **Stereoisomers**: fingerprints are computed without chirality awareness, so stereoisomers are feature-indistinguishable. One val/test pair shares an achiral skeleton, a small calibration-test overlap.
+- **Label noise**: pairwise agreement across independent repeat screens is 93.1% (kappa 0.76), setting an assay-level ceiling below which model error cannot be meaningfully reduced.
+- **No matched-cytotoxicity-control rerun**: the ideal specificity check (against `TOX21_MMP_viability`, the assay's own paired viability control) is blocked on an EPA data-host outage; the reported cytotoxicity-negative-subset AUROC (0.777) uses a different, non-matched cytotoxicity assay as a provisional control.
+
+## Ethical considerations
+
+Predictions inform chemical safety screening prioritization, not direct human exposure decisions. False negatives (missed liabilities) carry more downstream risk than false positives in this use case; the referral mechanism exists to route low-confidence predictions to human review rather than to let the model decide silently in its weakest region.

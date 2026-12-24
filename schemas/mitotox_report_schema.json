@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/SID-6921/MitoTox-AI/schemas/mitotox_report_schema.json",
+  "title": "MitoTox AI Report",
+  "description": "Machine-readable prediction report for one chemical, MMP disruption liability only (Phase I scope: single phenotype, not a composite mitochondrial-toxicity score).",
+  "type": "object",
+  "required": [
+    "model_version",
+    "thresholds_version",
+    "input_smiles",
+    "mmp_disruption_probability",
+    "prediction_label",
+    "referral_flag",
+    "conformal_prediction_set"
+  ],
+  "properties": {
+    "model_version": {
+      "type": "string",
+      "description": "Lock version of the model artifact, e.g. phase1-v1"
+    },
+    "thresholds_version": {
+      "type": "string",
+      "description": "Lock version of thresholds_locked.json used to produce this report"
+    },
+    "dtxsid": {
+      "type": ["string", "null"],
+      "description": "EPA DSSTox substance ID, if known. Null for a novel chemical not in invitrodb."
+    },
+    "input_smiles": {
+      "type": "string",
+      "description": "SMILES string as provided by the caller (pre-standardization)"
+    },
+    "canonical_smiles": {
+      "type": "string",
+      "description": "RDKit-canonicalized SMILES actually scored, after largest-fragment extraction"
+    },
+    "mmp_disruption_probability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Random Forest predicted probability of TOX21_MMP_ratio activity (hitcall >= 0.9)"
+    },
+    "prediction_label": {
+      "type": "string",
+      "enum": ["active", "inactive"],
+      "description": "Thresholded call at p=0.5"
+    },
+    "referral_flag": {
+      "type": "boolean",
+      "description": "True if this prediction falls in the referred region (low threshold_distance) and should not be trusted without follow-up, per the locked uncertainty_referral config"
+    },
+    "referral_reason": {
+      "type": ["string", "null"],
+      "description": "Short reason the prediction was referred, e.g. 'predicted probability within margin of 0.5 decision threshold'. Null when referral_flag is false."
+    },
+    "conformal_prediction_set": {
+      "type": "array",
+      "items": {"type": "string", "enum": ["active", "inactive"]},
+      "minItems": 0,
+      "maxItems": 2,
+      "description": "Labels not excluded at the locked conformal alpha. Empty set is possible under LAC nonconformity. Two labels means the model is ambiguous at this confidence level."
+    },
+    "applicability_domain": {
+      "type": "object",
+      "description": "Scaffold-generalization caveats for this specific input, computed at scoring time",
+      "properties": {
+        "is_acyclic": {
+          "type": "boolean",
+          "description": "True if the input has no Bemis-Murcko ring scaffold. The locked model's validated test-set performance (AUROC 0.796) covers ring-containing chemicals only; acyclic chemicals are covered only by a separate internal k-fold estimate (AUROC 0.850, treat as less certain)."
+        },
+        "contains_metal": {
+          "type": "boolean",
+          "description": "True if the input contains both carbon and a metal atom. Fingerprint/descriptor representations handle organometallics poorly; treat predictions as low-confidence."
+        },
+        "max_train_similarity": {
+          "type": ["number", "null"],
+          "description": "Max Tanimoto similarity (ECFP4) to any training-set chemical, if computed"
+        }
+      }
+    },
+    "scored_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
