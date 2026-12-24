@@ -1,10 +1,15 @@
 # MitoTox AI Phase I — Locked Specification
 
-Lock version: `phase1-v1`
+Lock version: `phase1-v1.1`
 Lock date: 2026-12-24
 Repo: `SID-6921/MitoTox-AI`
 
 This document freezes the Phase I preliminary-data engine. From this lock point forward, the artifacts below do not change without a new lock version and a written reason here. This is the reference point against which any prospective or external validation is measured.
+
+## Version history
+
+- **`phase1-v1` (2026-12-24, same day, superseded): incomplete.** Froze the model, split, and most thresholds, but omitted the shipped high-sensitivity classification threshold (0.382, locked separately back in Step 3, 2026-10-29/30) from `thresholds_locked.json`. As a direct consequence, `predict_cli.py` and the report schema shipped using 0.5 as the classification threshold, a value the model card never actually used for any of its own headline numbers. Caught during a post-lock review when Kolliputi asked for a CCR comparison at "the shipped operating point rather than the 0.5 default," which surfaced that 0.382 was never in the lock artifact at all.
+- **`phase1-v1.1` (2026-12-24, current)**: adds the 0.382 threshold to `thresholds_locked.json`, fixes `predict_cli.py` and the schema to use it, and recomputes every threshold-dependent number that had been silently computed at 0.5 (see Corrections below). v1 is superseded, not amended in place, so the record shows what was wrong and when it was fixed rather than quietly presenting a single clean history.
 
 ## What is locked
 
@@ -45,6 +50,18 @@ Documentation-only corrections, no change to the locked model artifact or thresh
 - Softened "ceiling below which model error cannot be meaningfully reduced" (both the label-noise and the assay-ceiling statements) to "indicates a practical ceiling near this value," since replicate concordance estimates assay reproducibility, not a proven upper bound.
 - The acyclic internal-CV active count was reported as 54 in an earlier communication; the correct count, confirmed directly from `data/processed/step2_acyclic_internal_cv.csv`, is 67 (prevalence 4.12%). `MODEL_CARD.md` and the paper draft now lead with precision-recall lift over no-skill (10.5-fold acyclic vs. 2.1-fold deployed) rather than raw AUROC (0.850 vs. 0.796), since the two subpopulations have very different prevalence and raw AUROC is not a valid comparison here. Also now states explicitly that the locked engine's own acyclic performance is unknowable in principle (every acyclic chemical is in its training set); the k-fold estimate is of the pipeline, not the locked artifact.
 - Lock reproducibility verified directly: the locked model against the locked test set reproduces AUROC 0.795523 and AUPRC 0.450932 (both round to the reported 0.796/0.451) under scikit-learn 1.9.0 (the version it was pickled with) and identically to six decimal places under 1.9.1 (the version drift this lock caught). The reported headline numbers are confirmed as the locked artifact's actual output, not an assumption.
+
+## Corrections for `phase1-v1.1` (shipped-threshold bug)
+
+AUROC and AUPRC are threshold-free and unaffected by this bug. Every error-rate number was computed at classification threshold 0.5, not the shipped 0.382, and has been recomputed:
+
+- Full-population error: 24.93% (was 20.44%)
+- Retained error at 80% coverage (referring the 20% most uncertain): 17.30% (was 15.81%)
+- Referred (bottom 20%) error: 55.50% (was 38.99%)
+- Refer-vs-Predict gap: 38.21 points (was 23.18)
+- Chemicals per arm for 80% power at the observed gap: 19 (was 45). The gap grew under the correction, so the panel requirement shrank; the existing ~200-chemical / 90-enriched design remains comfortably overpowered.
+
+The referral SET itself (which chemicals get flagged as uncertain) is unaffected by this bug, since it ranks by margin from 0.5, independent of the classification threshold used afterward to compute error rates. This raised a real question: should the referral signal itself be centered at the shipped 0.382 threshold instead of 0.5? Tested directly rather than assumed: margin-from-0.382 is worse than margin-from-0.5 at every coverage level (error 18.06/19.07/20.96% at 70/75/80% coverage, vs. 11.52/14.30/17.30% for margin-from-0.5). Rank correlation between margin-from-0.382 and model_disagreement drops to 0.70 (vs. 1.0000 for margin-from-0.5), confirming the original rank-identity finding is a property of both signals being naturally centered at 0.5, not an artifact of the classification-threshold bug. Margin-from-0.5 remains the correct primary referral signal despite the classification threshold being 0.382; this is now stated explicitly with the supporting test, not left implicit.
 
 ## Reproducing a prediction
 

@@ -1,6 +1,7 @@
 {
-  "lock_version": "phase1-v1",
+  "lock_version": "phase1-v1.1",
   "lock_date": "2026-12-24",
+  "supersedes": "phase1-v1, same date. v1 froze the model, split, and most thresholds but omitted the shipped 0.382 decision threshold from this file, so predict_cli.py and the report schema shipped a different threshold (0.5) than the model card implied. v1 is superseded, not amended in place; see LOCKED_SPEC.md for the full account.",
   "description": "Hash-committed analysis thresholds for MitoTox AI Phase I. Any change to a value here after locking requires a new lock_version and a note in LOCKED_SPEC.md explaining why.",
   "data_processing": {
     "hitcall_active_threshold": 0.9,
@@ -40,7 +41,8 @@
   },
   "uncertainty_referral": {
     "primary_signal": "threshold_distance",
-    "primary_signal_definition": "|predicted_proba - 0.5|",
+    "primary_signal_definition": "|predicted_proba - 0.5|, centered at 0.5 and NOT at the shipped 0.382 classification threshold. This is a deliberate, empirically tested choice, not an oversight: see centering_test below.",
+    "centering_test": "2026-12-24: tested margin-from-0.382 directly against margin-from-0.5 as a referral signal, same bootstrap methodology as the original six-method comparison. Margin-from-0.382 is worse at every coverage level: error 18.06/19.07/20.96% (70/75/80% coverage) vs. margin-from-0.5's 11.52/14.30/17.30%. Rank correlation between model_disagreement and margin-from-0.382 is only 0.70 (vs. 1.0000 for margin-from-0.5), and the two referral sets at 80% coverage overlap only 13%, confirming disagreement and margin-from-0.5 are both naturally centered at 0.5 regardless of the downstream classification threshold. The rank-identity finding is not an artifact of the classification-threshold bug: it is independent of it, and margin-from-0.5 is empirically the better referral signal even though classification itself uses 0.382.",
     "coverage_levels_reported": [0.80, 0.75, 0.70],
     "referral_margin_cutoff_80pct_coverage": 0.082,
     "referral_margin_cutoff_note": "Empirical cutoff on the locked scaffold-test set: a chemical is referred if |p-0.5| <= 0.082, retaining 80% coverage. Recomputed on the prospective panel once available, not assumed to transfer (see exchangeability note below).",
@@ -59,10 +61,11 @@
     "negative_control_set_size": 14
   },
   "aim2_power": {
-    "design_date": "2026-12-24, final",
-    "gated_go_no_go": "Refer-vs-Predict absolute error-rate difference >= 10 points, one-sided alpha=0.05, 80% power at the retrospectively observed 23.18-point effect, needs 45 chemicals per arm",
+    "design_date": "2026-12-24, recomputed at the shipped 0.382 threshold",
+    "gated_go_no_go": "Refer-vs-Predict absolute error-rate difference >= 10 points, one-sided alpha=0.05, 80% power at the retrospectively observed 38.21-point effect (classification at 0.382, not 0.5), needs 19 chemicals per arm",
+    "threshold_correction_2026_12_24": "All error-rate numbers below were originally computed at classification threshold 0.5. Recomputed at the real shipped threshold (0.382): full-population error 24.93% (was 20.44%), retained-80%-coverage error 17.30% (was 15.81%), referred-20% error 55.50% (was 38.99%), gap 38.21 points (was 23.18). The referral SET itself (which chemicals get referred) is unchanged, since it ranks by margin-from-0.5, independent of the classification threshold (see uncertainty_referral.centering_test). Only the error-rate evaluation changes. The corrected gap is larger, not smaller, so the required panel size per arm shrinks (19, not 45): the existing 200-chemical / 90-enriched panel design remains comfortably overpowered, no panel change needed from this correction alone.",
     "prospective_auroc": "Reported with 95% CI as a descriptive estimate only, NOT gated. A powered test (80% power, lower-bound >=0.70 at point estimate >=0.75) needs a random stratum of n>=340 at population-level prevalence (~20%), which is out of Phase I scope.",
-    "panel_design": "~200 chemicals total: uncertainty-enriched stratum >=90 (sized for the referral endpoint), remaining randomly sampled at population prevalence for unbiased estimation (NOT enriched, since that would bias the descriptive AUROC estimate)",
-    "history": "Earlier versions of this Go/No-Go gated on prospective AUROC (lower bound >=0.70, point >=0.75) and sized the panel at n=150 with 25-30% enriched. Both were corrected: (1) the random stratum must carry population prevalence, not the enriched rate, since enriching it would bias the very estimate it exists to provide; (2) at population prevalence, n=150 gives only ~37-46% power on the AUROC criterion, not 56%, an error caught by Kolliputi in the same error class as his own earlier denominator mistake. Restructured, not resized: AUROC is the axis where a published comparator (Chung et al. 2024) performs comparably to or better than us, so gating Phase I on it would gate on the weakest claim rather than the actual product differentiator (the referral rule)."
+    "panel_design": "~200 chemicals total: uncertainty-enriched stratum >=90 (sized for the referral endpoint, now overpowered under the corrected 38.21-point gap), remaining randomly sampled at population prevalence for unbiased estimation (NOT enriched, since that would bias the descriptive AUROC estimate)",
+    "history": "Earlier versions of this Go/No-Go gated on prospective AUROC (lower bound >=0.70, point >=0.75) and sized the panel at n=150 with 25-30% enriched. Corrected in sequence: (1) the random stratum must carry population prevalence, not the enriched rate, since enriching it would bias the very estimate it exists to provide; (2) at population prevalence, n=150 gives only ~37-46% power on the AUROC criterion, not 56%; (3) restructured, not resized, since AUROC is the axis where a published comparator (Chung et al. 2024) performs comparably to or better than us; (4) the referral-endpoint error rates themselves were computed at the wrong classification threshold (0.5 instead of the shipped 0.382), corrected above."
   }
 }

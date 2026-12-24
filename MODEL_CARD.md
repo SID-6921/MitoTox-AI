@@ -1,6 +1,6 @@
 # Model Card: MitoTox AI, MMP Disruption Classifier (Phase I)
 
-Lock version: `phase1-v1` (2026-12-24). See `thresholds_locked.json` and `LOCKED_SPEC.md` for the exact frozen configuration this card describes.
+Lock version: `phase1-v1.1` (2026-12-24, supersedes `phase1-v1` same day; see `LOCKED_SPEC.md` version history). See `thresholds_locked.json` and `LOCKED_SPEC.md` for the exact frozen configuration this card describes.
 
 ## Model details
 
@@ -38,7 +38,7 @@ Chung et al. (2024, *Journal of Hazardous Materials*, PMID 38677119) built a 17-
 
 ## Uncertainty and referral
 
-- Primary referral signal: margin from the point of maximal uncertainty (`|p - 0.5|`), independent of the shipped 0.382 classification threshold above, since 0.5 is where a probabilistic binary classifier's own uncertainty is naturally centered. At 80% coverage (referring the lowest-confidence 20%), this beats random referral and Tanimoto-similarity applicability-domain referral (bootstrap CIs exclude zero), and is statistically tied with ensemble-disagreement referral (rank-identical, Spearman rho=1.0000).
+- Primary referral signal: margin from the point of maximal uncertainty (`|p - 0.5|`), independent of the shipped 0.382 classification threshold above, since 0.5 is where a probabilistic binary classifier's own uncertainty is naturally centered. At 80% coverage (referring the lowest-confidence 20%), this beats random referral and Tanimoto-similarity applicability-domain referral (bootstrap CIs exclude zero), and is statistically tied with ensemble-disagreement referral (rank-identical, Spearman rho=1.0000). Tested directly rather than assumed: a referral signal centered on the shipped 0.382 threshold instead of 0.5 performs worse at every coverage level (70/75/80%: 18.06/19.07/20.96% error vs. 11.52/14.30/17.30% for margin-from-0.5), and its rank correlation with ensemble disagreement drops to 0.70. Margin-from-0.5 is the empirically better choice, not just the conventional one.
 - Conformal layer: Mondrian class-conditional inductive conformal prediction (LAC nonconformity), calibrated on the val fold. Zero under-coverage at every tested alpha (0.05-0.30), overall and per class, conservative, never anti-conservative, on the locked test set. At the operating level (alpha=0.20): mean prediction-set size 1.21, singleton fraction 78.8%.
 - Known caveat: class-1 (active) nonconformity scores differ significantly between the val calibration pool and the test set under scaffold shift (KS=0.148, p=0.0136). Coverage should be re-estimated on prospective data, not assumed to transfer.
 
