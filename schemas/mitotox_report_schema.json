@@ -43,7 +43,7 @@
     "prediction_label": {
       "type": "string",
       "enum": ["active", "inactive"],
-      "description": "Thresholded call at p=0.5"
+      "description": "Thresholded call at the shipped decision threshold (0.382, the locked high-sensitivity screening-mode operating point), not p=0.5"
     },
     "referral_flag": {
       "type": "boolean",

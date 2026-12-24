@@ -112,7 +112,8 @@ def main():
         sys.exit(1)
 
     p_active = float(model.predict_proba(features)[0, 1])
-    label = "active" if p_active >= 0.5 else "inactive"
+    decision_threshold = thresholds["shipped_decision_threshold"]["value"]
+    label = "active" if p_active >= decision_threshold else "inactive"
 
     margin = abs(p_active - 0.5)
     margin_cutoff = thresholds["uncertainty_referral"]["referral_margin_cutoff_80pct_coverage"]

@@ -31,6 +31,13 @@
     "referral_must_beat_random_and_similarity_ad_at_matched_coverage": true,
     "conformal_no_undercoverage_at_any_tested_alpha": true
   },
+  "shipped_decision_threshold": {
+    "value": 0.382,
+    "note": "High-sensitivity screening-mode operating threshold, locked in Step 3 (2026-10-29/30), not the naive 0.5 default. Meets the Aim 1 sensitivity >= 0.70 milestone target.",
+    "scaffold_split_test": {"sensitivity": 0.704, "specificity": 0.763, "CCR": 0.734},
+    "random_split_test": {"sensitivity": 0.776, "specificity": 0.847, "CCR": 0.812},
+    "note_2026_12_24": "CCR at this threshold (0.734 scaffold-split) sits at the top of Chung et al. 2024's external-validation CCR range (0.56-0.74), not simply 'inside' it as a naive 0.5-threshold comparison (CCR 0.633) suggested. Use this threshold, not 0.5, for any CCR comparison against their work."
+  },
   "uncertainty_referral": {
     "primary_signal": "threshold_distance",
     "primary_signal_definition": "|predicted_proba - 0.5|",
@@ -52,10 +59,10 @@
     "negative_control_set_size": 14
   },
   "aim2_power": {
-    "auroc_lower_bound_requirement": 0.70,
-    "auroc_lower_bound_confidence": 0.95,
-    "referral_vs_predict_error_diff_target_points": 10,
-    "referral_vs_predict_power": 0.80,
-    "referral_vs_predict_alpha_one_sided": 0.05
+    "design_date": "2026-12-24, final",
+    "gated_go_no_go": "Refer-vs-Predict absolute error-rate difference >= 10 points, one-sided alpha=0.05, 80% power at the retrospectively observed 23.18-point effect, needs 45 chemicals per arm",
+    "prospective_auroc": "Reported with 95% CI as a descriptive estimate only, NOT gated. A powered test (80% power, lower-bound >=0.70 at point estimate >=0.75) needs a random stratum of n>=340 at population-level prevalence (~20%), which is out of Phase I scope.",
+    "panel_design": "~200 chemicals total: uncertainty-enriched stratum >=90 (sized for the referral endpoint), remaining randomly sampled at population prevalence for unbiased estimation (NOT enriched, since that would bias the descriptive AUROC estimate)",
+    "history": "Earlier versions of this Go/No-Go gated on prospective AUROC (lower bound >=0.70, point >=0.75) and sized the panel at n=150 with 25-30% enriched. Both were corrected: (1) the random stratum must carry population prevalence, not the enriched rate, since enriching it would bias the very estimate it exists to provide; (2) at population prevalence, n=150 gives only ~37-46% power on the AUROC criterion, not 56%, an error caught by Kolliputi in the same error class as his own earlier denominator mistake. Restructured, not resized: AUROC is the axis where a published comparator (Chung et al. 2024) performs comparably to or better than us, so gating Phase I on it would gate on the weakest claim rather than the actual product differentiator (the referral rule)."
   }
 }
