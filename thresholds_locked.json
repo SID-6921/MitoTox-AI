@@ -16,13 +16,20 @@
     "random_state": 42,
     "feature_set": "ECFP4 2048-bit Morgan fingerprint + 9 RDKit descriptors",
     "descriptor_columns": [
-      "mol_weight", "logp", "tpsa", "hbd", "hba",
-      "rotatable_bonds", "aromatic_rings", "heavy_atoms", "fraction_csp3"
+      "mol_weight",
+      "logp",
+      "tpsa",
+      "hbd",
+      "hba",
+      "rotatable_bonds",
+      "aromatic_rings",
+      "heavy_atoms",
+      "fraction_csp3"
     ]
   },
   "split": {
     "method": "Bemis-Murcko scaffold split",
-    "train_fraction": 0.70,
+    "train_fraction": 0.7,
     "val_fraction": 0.15,
     "test_fraction": 0.15,
     "random_state": 42
@@ -35,22 +42,44 @@
   "shipped_decision_threshold": {
     "value": 0.382,
     "note": "High-sensitivity screening-mode operating threshold, locked in Step 3 (2026-10-29/30), not the naive 0.5 default. Meets the Aim 1 sensitivity >= 0.70 milestone target.",
-    "scaffold_split_test": {"sensitivity": 0.704, "specificity": 0.763, "CCR": 0.734},
-    "random_split_test": {"sensitivity": 0.776, "specificity": 0.847, "CCR": 0.812},
-    "note_2026_12_24": "CCR at this threshold (0.734 scaffold-split) sits at the top of Chung et al. 2024's external-validation CCR range (0.56-0.74), not simply 'inside' it as a naive 0.5-threshold comparison (CCR 0.633) suggested. Use this threshold, not 0.5, for any CCR comparison against their work."
+    "scaffold_split_test": {
+      "sensitivity": 0.704,
+      "specificity": 0.763,
+      "CCR": 0.734
+    },
+    "random_split_test": {
+      "sensitivity": 0.776,
+      "specificity": 0.847,
+      "CCR": 0.812
+    },
+    "note_2026_12_24": "CCR at this threshold (0.734 scaffold-split) sits just below the top of Chung et al. 2024's external-validation CCR range (0.56-0.74), against a ceiling of 0.74, not in the middle of it as a naive 0.5-threshold comparison (CCR 0.633) suggested. Use this threshold, not 0.5, for any CCR comparison against their work."
   },
   "uncertainty_referral": {
     "primary_signal": "threshold_distance",
     "primary_signal_definition": "|predicted_proba - 0.5|, centered at 0.5 and NOT at the shipped 0.382 classification threshold. This is a deliberate, empirically tested choice, not an oversight: see centering_test below.",
     "centering_test": "2026-12-24: tested margin-from-0.382 directly against margin-from-0.5 as a referral signal, same bootstrap methodology as the original six-method comparison. Margin-from-0.382 is worse at every coverage level: error 18.06/19.07/20.96% (70/75/80% coverage) vs. margin-from-0.5's 11.52/14.30/17.30%. Rank correlation between model_disagreement and margin-from-0.382 is only 0.70 (vs. 1.0000 for margin-from-0.5), and the two referral sets at 80% coverage overlap only 13%, confirming disagreement and margin-from-0.5 are both naturally centered at 0.5 regardless of the downstream classification threshold. The rank-identity finding is not an artifact of the classification-threshold bug: it is independent of it, and margin-from-0.5 is empirically the better referral signal even though classification itself uses 0.382.",
-    "coverage_levels_reported": [0.80, 0.75, 0.70],
+    "coverage_levels_reported": [
+      0.8,
+      0.75,
+      0.7
+    ],
     "referral_margin_cutoff_80pct_coverage": 0.082,
     "referral_margin_cutoff_note": "Empirical cutoff on the locked scaffold-test set: a chemical is referred if |p-0.5| <= 0.082, retaining 80% coverage. Recomputed on the prospective panel once available, not assumed to transfer (see exchangeability note below).",
     "conformal_method": "Mondrian class-conditional inductive conformal (LAC nonconformity)",
     "conformal_calibration_pools_file": "models/conformal_calibration_pools.npz",
-    "conformal_calibration_pool_sizes": {"class_0": 878, "class_1": 212},
-    "conformal_operating_alpha": 0.20,
-    "conformal_alphas_tested": [0.05, 0.10, 0.15, 0.20, 0.25, 0.30],
+    "conformal_calibration_pool_sizes": {
+      "class_0": 878,
+      "class_1": 212
+    },
+    "conformal_operating_alpha": 0.2,
+    "conformal_alphas_tested": [
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3
+    ],
     "conformal_exchangeability_caveat": "Class-1 (active) nonconformity distribution differs between calibration (val) and test under scaffold shift (KS=0.148, p=0.0136). Observed coverage is conservative (over-covers), never under-covers, at every tested alpha on the locked test set, but should be re-estimated on prospective data rather than assumed to transfer."
   },
   "toxicophore_recovery": {
