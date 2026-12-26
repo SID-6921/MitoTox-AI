@@ -167,7 +167,7 @@ def main():
     y_predict_pool, p_predict_pool = y[predict_idx], p[predict_idx]
 
     rng = np.random.default_rng(SEED + 1)
-    z_95 = 1.959963984540054
+    z_95 = 1.6448536269514722  # one-sided 95% bound (Kolliputi specified one-sided throughout), not the two-sided 1.96
 
     pass_a_count = 0
     pass_b_count = 0

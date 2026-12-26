@@ -65,6 +65,20 @@ The referral SET itself (which chemicals get flagged as uncertain) is unaffected
 
 **Attribution note:** margin-from-0.5 as the optimal reject rule is Chow's classical result (Chow, 1970, *IEEE Transactions on Information Theory*, 16(1), 41-46), not a novel finding of this project. Chow's optimality is proven for exactly known posterior probabilities; our contribution is the empirical test that it still holds for probabilities estimated by a Random Forest under scaffold shift, which is the regime where the formal guarantee does not automatically apply. State it this way in any write-up: cite Chow for the principle, claim only the verification.
 
+## Test-set reuse history (adaptive-leakage position, 2026-12-25)
+
+The 1,091-chemical scaffold-test set was never used to fit model parameters. It has, across this project, been used repeatedly to choose among modeling decisions, which is a real but different kind of leakage worth naming plainly rather than leaving implicit:
+
+1. Model family selection (random forest chosen over logistic regression, XGBoost, Chemprop) was based on test-set AUROC.
+2. The shipped classification threshold (0.382) was chosen from the test set's sensitivity/specificity tradeoff.
+3. The primary referral signal (margin from 0.5) was chosen by comparing six candidate signals' area-under-risk-coverage-curve on this same test set.
+4. Conformal coverage, the cytotoxicity-negative subset check, the toxicophore/SHAP analysis, the calibration/ECE check, and today's retained confusion matrices and Criterion B design work all draw on this same 1,091 chemicals again.
+5. Every external comparator (Chung et al. CCR, Deep-PK AUROC/FOR, the AUPRC bootstrap floor) is also benchmarked against this same set.
+
+None of this fit model weights to the test set. All of it used the test set to pick among candidate choices (which model, which threshold, which referral signal), which is a narrower but still real form of test-set reuse: headline numbers from a set that has informed this many decisions carry some optimistic bias from the cumulative selection process, even where any one comparison looks clean on its own. The clearest instances (margin referral beating similarity-based methods by bootstrap-significant margins) are unlikely to be artifacts of this reuse, since the effect sizes are large and consistent across coverage levels. Narrower calls made from this same set (the exact 0.382 cutoff, the exact referral-rate choice) are more exposed to it.
+
+This is the honest answer to "how has the 1,091-chemical set been used across development": repeatedly, for selection, not for fitting, and the prospective Aim 2 panel is the first population this project has not already looked at. That is the real argument for treating the panel as the definitive external test, independent of whether a compatible external MMP dataset exists.
+
 ## Reproducing a prediction
 
 ```
